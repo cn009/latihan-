@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini Ecommerce - mamat gunshop</title>
+
+  <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css">
+  <script defer src="https://use.fontawesome.com/releases/v5.8.1/js/all.js"></script>
+
+  <style>
+    .truncate {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: block;
+      max-width: 200px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav class="navbar navbar-light bg-light">
+      <a class="navbar-brand">Mini Ecommerce</a>
+      <form class="form-inline" id="formItem">
+        <input class="form-control mr-sm-2" type="search" placeholder="Search" id="keyword" aria-label="Search">
+        <button class="btn btn-outline-success my-2 my-sm-0" type="submit">Search</button>
+      </form>
+      <button class="btn btn-primary" id="cart">
+        <i class="fas fa-shopping-cart"></i> (0)
+      </button>
+    </nav>
+
+    <div class="row">
+      <div class="row col-md-12 mt-2" id="listBarang"></div>
+    </div>
+  </div>
+
+  <script>
+    var items = [
+      ['001', 'F22 Raptor', 2359500000000, 'Pesawat tempur taktis siluman buatan Lockheed Martin', 'raptor.jpg'],
+      ['002', 'Mil Mi-35', 412500000000, 'Helikopter gunship, serbu, dan angkut buatan Mil Moscow Helicopter Plant', 'milmi.jpg'],
+      ['003', 'F15 Eagle', 495000000000, 'Pesawat tempur taktis supersonik buatan McDonnell Douglas', 'eagle.jpg'],
+      ['004', 'CH53E Super Stallion', 660000000000, 'Helikopter angkut berat buatan Sikorsky asal Amerika Serikat', 'superstallion.jpg'],
+      ['005', 'RS 28 sarmat',90000000000,'rudal balistik super berat termonuklir antarbenua Rusia berbahan bakar cair dilengkapi MIRV', 'sarmat.jpg'],
+      ['006', 'js hyuga (DDH-181)',20000000000000,'kapal induk perusak helikopter kelas hyuga asal jepang', 'hyuga.jpg'],
+      ['007', 'RF Dmitriy Donskoy (TK-208)',40000000000000,'kapal selam typhoon-class milik angkatan laut rusia','donskoy.jpg'],
+      ['011', 'Tank Leopard 2A6', 118000000000, 'Tank tempur utama Jerman dengan meriam 120mm Rheinmetall L/55, perlindungan armor tinggi', 'leopard.jpg'],
+      ['012', 'Drone MQ-9 Reaper', 452000000000, 'Drone tempur UAV buatan General Atomics, mampu membawa rudal Hellfire dan bom pintar', 'reaper.jpg']    
+    ];
+
+    let cartItems = [];
+
+    function renderCard(item) {
+      return `
+        <div class="col-4 mt-2">
+          <div class="card" style="width: 18rem;">
+            <img src="${item[4]}" class="card-img-top" height="200px" alt="${item[1]}">
+            <div class="card-body">
+              <h5 class="card-title truncate">${item[1]}</h5>
+              <p class="card-text truncate">${item[3]}</p>
+              <p class="card-text">Rp ${item[2].toLocaleString()}</p>
+              <button class="btn btn-primary addCart" data-id="${item[0]}">Tambah ke Keranjang</button>
+              <button class="btn btn-info viewDetail" data-id="${item[0]}">Lihat Detail</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderItems(list) {
+      const listBarang = document.getElementById("listBarang");
+      listBarang.innerHTML = list.map(renderCard).join("");
+
+      document.querySelectorAll(".addCart").forEach(btn => {
+        btn.addEventListener("click", function () {
+          const id = this.getAttribute("data-id");
+          const selectedItem = items.find(i => i[0] === id);
+          cartItems.push(selectedItem);
+          document.getElementById("cart").innerHTML = `<i class="fas fa-shopping-cart"></i> (${cartItems.length})`;
+        });
+      });
+
+      document.querySelectorAll(".viewDetail").forEach(btn => {
+        btn.addEventListener("click", function () {
+          const id = this.getAttribute("data-id");
+          const selectedItem = items.find(i => i[0] === id);
+
+          document.getElementById("detailTitle").innerText = selectedItem[1];
+          document.getElementById("detailImage").src = selectedItem[4];
+          document.getElementById("detailDesc").innerText = selectedItem[3];
+          document.getElementById("detailPrice").innerText = "Rp " + selectedItem[2].toLocaleString();
+
+          $('#detailModal').modal('show');
+        });
+      });
+    }
+
+    renderItems(items);
+
+    document.getElementById("formItem").addEventListener("submit", function(e) {
+      e.preventDefault();
+      const keyword = document.getElementById("keyword").value.toLowerCase();
+
+      if (keyword === "") {
+        renderItems(items);
+      } else {
+        const filtered = items.filter(item =>
+          item[1].toLowerCase().includes(keyword) ||
+          item[3].toLowerCase().includes(keyword)
+        );
+        renderItems(filtered);
+      }
+    });
+
+    // === Fitur Keranjang ===
+    function renderCart() {
+      const cartList = document.getElementById("cartList");
+      if(cartItems.length === 0){
+        cartList.innerHTML = "<p>Keranjang kosong.</p>";
+        return;
+      }
+      
+      cartList.innerHTML = cartItems.map((item, index) => `
+        <div class="d-flex justify-content-between align-items-center mb-2 border-bottom pb-2">
+          <div>
+            <h6>${item[1]}</h6>
+            <p class="mb-0">Rp ${item[2].toLocaleString()}</p>
+          </div>
+          <button class="btn btn-danger btn-sm removeCart" data-index="${index}">Hapus</button>
+        </div>
+      `).join("");
+
+      document.querySelectorAll(".removeCart").forEach(btn => {
+        btn.addEventListener("click", function () {
+          const idx = this.getAttribute("data-index");
+          cartItems.splice(idx, 1);
+          document.getElementById("cart").innerHTML = `<i class="fas fa-shopping-cart"></i> (${cartItems.length})`;
+          renderCart();
+        });
+      });
+    }
+
+    document.getElementById("cart").addEventListener("click", function() {
+      renderCart();
+      $('#cartModal').modal('show');
+    });
+
+  </script>
+
+  <!-- Detail Modal -->
+  <div class="modal fade" id="detailModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="detailTitle"></h5>
+          <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+        <div class="modal-body">
+          <img id="detailImage" class="img-fluid mb-3" />
+          <p id="detailDesc"></p>
+          <h5 id="detailPrice"></h5>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cart Modal -->
+  <div class="modal fade" id="cartModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Keranjang Belanja</h5>
+          <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+        <div class="modal-body" id="cartList">
+          <!-- List item di sini -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://code.jquery.com/jquery-3.3.1.slim.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.14.7/umd/popper.min.js"></script>
+  <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/js/bootstrap.min.js"></script>
+</body>
+</html>
